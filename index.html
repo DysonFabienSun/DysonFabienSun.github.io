@@ -876,7 +876,7 @@ const apps=$$(".aps a");let S=[],F=[],end=1,pos=scrollY,want=scrollY,busy=0,vel=
 const top=e=>e.getBoundingClientRect().top+scrollY,lerp=(P,v)=>{let i=P.findIndex(p=>p[0]>v);if(i<0)return P.at(-1)[1];if(!i)return P[0][1];const [a,b]=P[i-1],[c,d]=P[i];return b+(d-b)*(v-a)/(c-a||1)};
 const glideOn=P=>{const n=P.length,d=[],m=[];for(let i=0;i<n-1;i++)d.push((P[i+1][1]-P[i][1])/(P[i+1][0]-P[i][0]));for(let i=0;i<n;i++)m.push(!i?d[0]:i==n-1?d[n-2]:d[i-1]*d[i]<=0?0:2*d[i-1]*d[i]/(d[i-1]+d[i]));
 return v=>{if(v<=P[0][0])return P[0][1];if(v>=P[n-1][0])return P[n-1][1];const i=P.findIndex(p=>p[0]>v)-1,h=P[i+1][0]-P[i][0],t=(v-P[i][0])/h,u=1-t;return u*u*(1+2*t)*P[i][1]+t*t*(3-2*t)*P[i+1][1]+h*t*u*(u*m[i]-t*m[i+1])}};let long=()=>0;
-const carY=k=>k?Y(k-1)+(k==6?122:112):36; // the lift's roof at each floor, in tower units
+const carY=k=>k==6?HT-96:k?Y(k-1)+112:36; /* at the end it stands on the striped floor of the shaft */ // the lift's roof at each floor, in tower units
 const reach=i=>{const H=innerHeight,e=aims[i];return i==links.length-1?Math.max(reach(i-1)+H*.2,Math.min(top($(".foot"))-H*.93,end-H*.1)):Math.min(end,Math.max(1,top(e)-H*.42))};
 const words=a=>{const r=document.createRange();r.selectNodeContents(a);return r.getBoundingClientRect().right};
 const guard=(X,Y,y,b)=>{const u=parseFloat(getComputedStyle(document.documentElement).fontSize)/16,n=dial.querySelector("b").getBoundingClientRect(),w=dial.querySelector("span").getBoundingClientRect(),x0=n.left-b.left-7*u,x1=Math.min(b.width-1,X+6*u),y0=Math.max(1,Y-5*u),y1=y+6*u,c=5*u,L=n.left-b.left-1.5*u,R=w.right-b.left+1*u,t=n.top-b.top-1.5*u,m=n.bottom-b.top+1.5*u;
