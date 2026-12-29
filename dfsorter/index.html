@@ -1,0 +1,467 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DFSorter: all your gameplay clips, in one place</title>
+<meta name="description" content="A free Windows app for your gameplay recordings. Watch, name, share and clean up clips from ShadowPlay, Medal and OBS in one place.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="DFWorkshop">
+<meta property="og:url" content="https://dysonfabiensun.github.io/dfsorter/">
+<meta property="og:title" content="DFSorter: all your gameplay clips, in one place">
+<meta property="og:description" content="A free Windows app for your gameplay recordings. Watch, name, share and clean up clips from ShadowPlay, Medal and OBS in one place.">
+<meta property="og:image" content="https://dysonfabiensun.github.io/dfsorter/assets/preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="DFSorter with clips from many games in a list and an Arknights: Endfield clip playing">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0B0E13">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<style>
+@font-face{font-family:SairaV;src:url(assets/Saira-latin-var.woff2);font-weight:100 900;font-stretch:50% 125%}
+@font-face{font-family:SoraV;src:url(assets/Sora-latin-var.woff2);font-weight:100 800}
+@font-face{font-family:MonoV;src:url(assets/JetBrainsMono-latin-var.woff2);font-weight:100 800}
+:root{--c0:#0B0E13;--c1:#11151B;--strip:#141920;--c3:#1E242D;--line:#2A323D;--text:#EEF2F6;--soft:#B4BECA;--muted:#8A96A3;--cyan:#43B6C3;--gold:#E8C45A;--pad:clamp(1.25rem,4.5vw,4.5rem)}
+*{box-sizing:border-box}
+html{background:var(--c0);scroll-behavior:smooth;scroll-padding-top:4.5rem}
+html.still{scroll-behavior:auto}
+body{margin:0;color:var(--text);font:400 1.0625rem/1.6 SoraV,"MiSans","Segoe UI Variable","Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+a,button,summary{cursor:default;color:inherit}
+a{text-decoration-color:#53606e;text-underline-offset:.25em}a:hover{text-decoration-color:var(--cyan)}
+:focus-visible{outline:2px solid #FFCD86;outline-offset:3px}
+h1,h2,h3,p{margin:0}
+h1,h2{font-family:SairaV,sans-serif;font-stretch:112%;font-weight:700;line-height:1.02;letter-spacing:-.012em;text-wrap:balance}
+h1{font-size:clamp(2.7rem,4.9vw,4.5rem)}
+h2{font-size:clamp(1.9rem,3.2vw,3rem)}
+h3{font:600 1.25rem/1.3 SoraV,sans-serif}
+p{text-wrap:pretty}
+img{display:block;width:100%;height:auto}
+.wrap{max-width:84rem;margin:auto;padding-inline:var(--pad)}
+.dim{color:var(--soft)}
+
+/* title bar */
+.top{position:sticky;top:0;z-index:5;background:#0B0E13f2;border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;gap:1.75rem;height:3.75rem}
+.brand{display:flex;align-items:center;gap:.6rem;text-decoration:none;font:700 1.15rem/1 SairaV,sans-serif;font-stretch:112%}
+.brand img{width:1.75rem}
+.by{margin-left:-1rem;font-size:.8125rem;color:var(--muted);text-decoration:none;white-space:nowrap}.by:hover{color:var(--text)}
+.top nav{white-space:nowrap;display:flex;gap:1.6rem;margin-left:auto;font-size:.9rem}
+.top nav a{text-decoration:none;color:var(--soft)}.top nav a:hover{color:var(--text)}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:3.25rem;padding:0 1.6rem;border-radius:2px;background:var(--cyan);color:#06181B;font-weight:600;text-decoration:none;white-space:nowrap}
+.btn:hover{background:#5CC9D5}
+.top .btn{min-height:2.25rem;padding:0 1rem;font-size:.9rem}
+
+/* opening */
+/* Only use the space past the last text column. The picture never participates in grid sizing. */
+.workshop,.workshop .live{display:none}
+@container workshop (min-width:14rem) and (min-height:7rem){
+ .workshop .live{display:flex;align-items:center;justify-content:flex-end;height:100%}
+ #badge{width:min(100% - 3rem,15.25rem,145cqh);aspect-ratio:124/84;pointer-events:auto;touch-action:pan-y}
+}
+.open{padding-top:clamp(2.25rem,6vh,4.5rem)}
+.open .say{position:relative;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:1.5rem clamp(2rem,5vw,5.5rem);align-items:start;margin-bottom:clamp(2rem,5vh,3.25rem)}
+.open .say p{font-size:1.125rem;color:var(--soft)}
+.live{position:relative}
+.live>canvas{position:absolute;left:0;top:0;width:100%;pointer-events:none;z-index:4} /* reaches past its section, over everything except the title bar */
+.go{display:flex;flex-wrap:wrap;align-items:center;gap:1rem 1.6rem;margin-top:1.6rem}
+.open .fine{margin-top:1rem!important;font-size:.9rem!important;color:var(--muted)!important}
+#open{--stage-ratio:calc(600 / 450);--tray-height:.384}
+#stage{aspect-ratio:var(--stage-ratio)}
+.stage{position:relative;touch-action:pan-y;user-select:none}
+.tray{position:absolute;bottom:0;height:calc(100% * var(--tray-height));background:var(--c1);border:1px solid var(--line);border-radius:2px}
+.tray b{display:flex;justify-content:space-between;align-items:center;height:18%;padding:0 .7em;background:var(--strip);border-bottom:1px solid var(--line);font:600 clamp(.6875rem,1.1vw,.8125rem)/1 "Segoe UI Variable","Segoe UI",sans-serif;color:var(--soft)}
+.tray i{font-style:normal;font-variant-numeric:tabular-nums;color:var(--text)}
+.tray.k{left:0;width:49%}.tray.d{right:0;width:49%}
+.ticks{position:absolute;transition:left .22s,top .22s,opacity .2s;pointer-events:none}
+.still .ticks{transition:none}
+.done{position:absolute;inset:0 0 41% 0;display:grid;place-content:center;justify-items:center;gap:1rem;text-align:center;z-index:3;opacity:0;visibility:hidden;transition:opacity .35s .35s}
+.done.on{opacity:1;visibility:visible}.still .done{transition:none}
+.done strong{font:700 clamp(1.4rem,2.4vw,2.1rem)/1.1 SairaV,sans-serif;font-stretch:112%}
+.ticks:before,.ticks:after{content:"";position:absolute;width:14px;height:14px;border:2px solid var(--text)}
+.ticks:before{left:-6px;top:-6px;border-right:0;border-bottom:0}.ticks:after{right:-6px;bottom:-6px;border-left:0;border-top:0}
+.clip{margin-top:1.8rem;background:var(--c1);border:1px solid var(--line);border-radius:2px;font-family:"Segoe UI Variable","Segoe UI",sans-serif}
+.clip b{display:block;padding:.6rem 1rem;background:var(--strip);border-bottom:1px solid var(--line);font-size:.8125rem;font-weight:600;line-height:1.2;color:var(--soft)}
+.clip .name{margin:1rem 1rem 0;font-size:1.0625rem;font-weight:600;line-height:1.4;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.clip .file{margin:.15rem 1rem 0;font-size:.8125rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.verdict{display:flex;gap:.35rem;margin:1rem;font-size:.9rem;font-weight:600;color:var(--soft)}
+.verdict span{padding:.55rem .9rem;border:1px solid transparent;border-radius:2px;white-space:nowrap}.verdict kbd{margin-left:.35rem;font:600 .75rem/1 MonoV,monospace;color:var(--muted)}
+.verdict .on[data-v=U]{background:var(--c3);color:var(--text)}.verdict .on[data-v=K]{background:#173D43;border-color:var(--cyan);color:var(--text)}.verdict .on[data-v=D]{background:#40191d;border-color:#C4545C;color:var(--text)}
+
+:lang(zh-CN) body,body:lang(zh-CN){font-family:SoraV,"MiSans","Noto Sans SC","Microsoft YaHei UI","PingFang SC",sans-serif;line-height:1.75}
+:lang(zh-CN) h1,:lang(zh-CN) h2{font-family:SairaV,"MiSans","Noto Sans SC","Microsoft YaHei UI","PingFang SC",sans-serif;line-height:1.2;letter-spacing:0;word-break:keep-all}:lang(zh-CN) h1{font-size:clamp(2.4rem,4.3vw,4rem)}
+:lang(zh-CN) .clip,:lang(zh-CN) .tray b,:lang(zh-CN) .pane b,:lang(zh-CN) .tag,:lang(zh-CN) .line small{font-family:"Segoe UI Variable","Segoe UI","Microsoft YaHei UI","PingFang SC",sans-serif}:lang(zh-CN) .apphead p{max-width:44rem}
+#lang{min-height:2.25rem;border:1px solid var(--line);border-radius:2px;background:none;padding:0 .8rem;font:500 .875rem/1 SoraV,"MiSans","Microsoft YaHei UI",sans-serif;color:var(--soft);white-space:nowrap}#lang:hover{color:var(--text)}
+
+/* the app */
+.app{padding-block:1rem clamp(4.5rem,10vh,8rem)}
+.apphead{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:1.25rem 3rem;margin-bottom:1.6rem}
+.apphead p{margin-top:.8rem;max-width:42rem;color:var(--soft);min-height:3.2em}
+.shot{border:1px solid var(--line);border-radius:4px;overflow:hidden;background:var(--c1)}
+.film{display:block;width:100%;height:auto}
+
+/* one timeline */
+#tstage{aspect-ratio:var(--ar)}
+.pane{position:absolute;background:var(--c1);border:1px solid var(--line);border-radius:2px}
+.pane b{display:flex;justify-content:space-between;align-items:center;padding:0 .8em;background:var(--strip);border-bottom:1px solid var(--line);font:600 clamp(.6875rem,1.1vw,.875rem)/1 "Segoe UI Variable","Segoe UI",sans-serif;color:var(--soft);white-space:nowrap}
+.pane i{font-style:normal;color:var(--muted);font-weight:500}.pane i.hit{color:var(--cyan)}
+.pane:before{content:"";position:absolute;inset:-1px -1px auto;height:4px;border-radius:2px 2px 0 0;background:var(--bar);transition:background .4s;z-index:1}.still .pane:before{transition:none}
+.pane b{transition:color .3s}.pane.days b{color:var(--text)}
+.tag{position:absolute;display:grid;place-items:center;font:500 clamp(.625rem,.95vw,.8125rem)/1 "Segoe UI Variable","Segoe UI",sans-serif;color:var(--soft);white-space:nowrap;transition:opacity .25s}
+.tag.new{color:var(--cyan)}.moving .tag{opacity:0}.still .tag{transition:none}
+.where{display:grid;margin-bottom:.9rem;font-weight:600}
+.where span{grid-area:1/1;color:var(--soft);opacity:0;transition:opacity .3s}.where .on{opacity:1}.where span+span{color:var(--cyan)}.still .where span{transition:none}
+/* two columns */
+.duo{--sort-gap:clamp(2rem,6vw,6rem);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--sort-gap);align-items:center}
+.sort-arrow{position:absolute;right:calc(100% + var(--sort-gap)/2);bottom:calc(50% * var(--tray-height));width:calc(var(--sort-gap)/2);transform:translate(50%,50%);color:var(--cyan);pointer-events:none}
+.duo.wideright{grid-template-columns:minmax(0,1fr) minmax(0,1.6fr)}
+.duo h2+p{margin-top:1.1rem;color:var(--soft)}
+.duo:lang(zh-CN) h2+p,.open:lang(zh-CN) .say>div>p:first-child{text-wrap:balance;word-break:keep-all}
+.list{list-style:none;margin:1.6rem 0 0;padding:0}.list li{padding:.85rem 0;border-top:1px solid var(--line);color:var(--soft)}.list b{color:var(--text);font-weight:600}
+.cut{display:grid;grid-template-columns:1fr 1fr;gap:.9rem 0;margin-bottom:1.6rem;font:500 .875rem/1 MonoV,monospace;color:var(--muted)}
+.cut:before{content:"";grid-column:1/-1;height:8px;border-radius:2px;background:#1F4A50}.cut{position:relative;padding-top:2.4rem;margin-top:2.6rem}
+.range{position:absolute;left:62%;width:10%;top:2.4rem;height:8px;background:var(--cyan)}
+.range kbd{position:absolute;bottom:0;height:2.1rem;border-left:2px solid var(--text);padding-left:.4rem;font:600 .875rem/1 MonoV,monospace;color:var(--text)}.range kbd:first-child{left:0}.range kbd:last-child{left:100%}
+.cut .mid{position:absolute;left:67%;bottom:0;transform:translateX(-50%);color:var(--cyan);white-space:nowrap}.cut span:last-child{text-align:right}
+/* the player, on the page's own margins, lit by its own picture */
+.watch{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);align-items:center;gap:2.5rem clamp(2rem,4.5vw,4.5rem)}
+.lit{position:relative}.lit .shot{position:relative}
+.glow{position:absolute;left:-4%;top:-4%;width:108%;height:108%;filter:blur(70px) saturate(1.7) brightness(1.5);opacity:.5;pointer-events:none}
+.watch p{margin-top:1.1rem;color:var(--soft)}
+/* the range of a clip to share, in the app's own panel */
+.send{margin:0}.send .cut{margin:0;padding:3.6rem 1.25rem 0}.send .range{left:calc(1.25rem + (100% - 2.5rem)*.62);width:calc((100% - 2.5rem)*.1);top:3.6rem}.send .mid{left:calc(1.25rem + (100% - 2.5rem)*.67)}
+.out{display:flex;justify-content:space-between;align-items:center;gap:1rem;margin-top:1.4rem!important;padding:.8rem 1.25rem;border-top:1px solid var(--line);font-size:.9375rem;font-weight:600;color:var(--text)}.out span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.out i{font-style:normal;padding:.5rem 1.1rem;border-radius:2px;background:#2B7078;color:#fff}
+.shapes{display:grid;grid-template-columns:4fr 3fr 4fr;gap:clamp(1rem,2vw,1.75rem)}
+.shapes figure{margin:0}.shapes figure div{height:clamp(8rem,16.2vw,15.2rem);background:#000;outline:1px solid var(--line)}
+.shapes video,.shapes canvas{display:block;width:100%;height:100%;margin:auto;object-fit:fill;background:url(assets/ace.webp) center/100% 100%}.shapes .orig video{width:75%}
+.shapes figcaption{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.35rem 1rem;margin-top:.8rem;font-weight:600}.shapes span{font:500 .875rem/1.8 MonoV,monospace;color:var(--muted)}
+.shapes .nobars figcaption,.shapes .nobars span{color:var(--cyan)}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:1.1rem clamp(2rem,6vw,6rem);color:var(--soft)}
+.sec{padding-top:clamp(4.5rem,10vh,8rem)}
+.sec>h2{margin-bottom:2.2rem}
+
+/* full mode: the command line itself is the picture */
+.line{display:flex;flex-wrap:wrap;justify-content:space-between;gap:1.6rem 1.25rem;margin:2rem 0 2.2rem;padding:2.2rem 0;border-block:1px solid var(--line);font:500 clamp(1.35rem,3.5vw,3.1rem)/1.1 MonoV,monospace}
+.line span{display:grid;gap:.75rem;align-content:start}
+.line small{font:500 clamp(.8125rem,1.1vw,1rem)/1 "Segoe UI Variable","Segoe UI",sans-serif;border-top:3px solid currentColor;padding-top:.7rem}
+.line .o small{color:#E3A24A}.line .p small{color:#E279AC}.line .c small{color:var(--cyan)}.line .g small{color:var(--gold)}.line .x{color:var(--muted)}
+
+/* facts and questions */
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 clamp(2rem,6vw,6rem);margin:0}
+.facts div{display:grid;grid-template-columns:9.5rem 1fr;gap:1rem;padding:1.05rem 0;border-top:1px solid var(--line)}
+.facts dt{font-weight:600}.facts dd{margin:0;color:var(--soft)}
+.ask{display:grid;grid-template-columns:minmax(0,24rem) minmax(0,1fr);gap:2rem clamp(2rem,6vw,6rem)}
+details{border-top:1px solid var(--line)}details:last-child{border-bottom:1px solid var(--line)}
+summary{display:flex;justify-content:space-between;gap:1rem;padding:1.05rem 0;font-weight:600;list-style:none}summary::-webkit-details-marker{display:none}
+summary i{position:relative;flex:none;width:.8rem;height:.8rem;margin:.4rem .2rem 0 0;color:var(--cyan);transition:transform .32s cubic-bezier(.3,0,.1,1)}summary i:before,summary i:after{content:"";position:absolute;left:0;top:calc(50% - 1px);width:100%;height:2px;background:currentColor}summary i:after{transform:rotate(90deg);transition:transform .32s cubic-bezier(.3,0,.1,1)}
+details[open]:not(.shut) i{transform:rotate(180deg)}details[open]:not(.shut) i:after{transform:rotate(0)}.still summary i,.still summary i:after{transition:none}
+.a{overflow:hidden}
+details p{padding:0 2.5rem 1.3rem 0;color:var(--soft)}
+
+/* end */
+.end{margin-top:clamp(4.5rem,10vh,8rem);border-top:1px solid var(--line);background:var(--c1)}
+.end .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,20rem);gap:2rem 4rem;align-items:center;min-height:29rem}
+.end .say{padding-block:3.5rem}
+.end .say p{margin-top:1.1rem;color:var(--soft);max-width:32rem}
+.guy{align-self:end;aspect-ratio:40/57;touch-action:pan-y}
+footer{background:var(--c0);border-top:1px solid var(--line);font-size:.875rem;color:var(--muted)}
+footer .wrap{display:flex;flex-wrap:wrap;gap:.75rem 1.75rem;align-items:center;padding-block:1.4rem}
+footer a{color:var(--soft)}footer button{margin-left:auto;min-height:2.25rem;border:1px solid var(--line);border-radius:2px;background:none;padding:0 .9rem;font:500 .8125rem/1 MonoV,monospace;color:var(--soft)}
+
+/* One row of panels. The sorting canvas fixes the tray height as a fraction of its 600 × 450 stage. */
+@media(width > 1000px){
+ .duo{align-items:stretch}
+ .stagewrap{align-self:end}
+ .duo .words,.duo .clip{display:flex;flex-direction:column}
+ .duo h2{margin-top:auto}
+ .duo h2+p{margin-bottom:auto}
+ .duo .clip{width:100%;aspect-ratio:calc(var(--stage-ratio) / var(--tray-height))}
+ .duo .clip b,.tray b{display:flex;align-items:center;height:18%;padding:0 .75rem;font-size:clamp(.6875rem,1.1vw,.8125rem)}
+ .duo .name{margin:auto .75rem 0}
+ .duo .file{margin:0 .75rem;line-height:1.45}
+ .duo .verdict{margin:auto .75rem;line-height:1.4}
+ .duo .verdict span{padding:.375rem .8rem}
+}
+@media(min-width:768px){
+ .open:lang(zh-CN) .workshop{display:block;position:absolute;grid-column:-1 / auto;inset:0;container:workshop / size;pointer-events:none}
+ .open:lang(zh-CN) .say{grid-template-columns:max-content minmax(0,27rem);justify-content:start;column-gap:clamp(2rem,10vw - 2.5rem,6rem)}
+ .open:lang(zh-CN) h1{font-size:clamp(2.75rem,10vw - 2rem,4.75rem)}
+}
+@media(max-width:1100px){
+ .top .wrap,.top nav{gap:.9rem}.by{margin-left:0}
+}
+@media(max-width:1000px){
+ .open .say,.ask,.pair,.watch{grid-template-columns:minmax(0,1fr)}
+ .duo{--sort-gap:3rem;grid-template-columns:minmax(0,37.5rem);justify-content:center}
+ .sort-arrow{right:50%;bottom:calc(100% + var(--sort-gap)/2);transform:translate(50%,50%) rotate(90deg)}
+ /* In the still picture only the summary and trays remain. Keep the canvas at its original scale. */
+ .still .duo{--summary-height:7.5rem;row-gap:0}
+ .still .sort-arrow{bottom:calc(100% * var(--tray-height) + var(--summary-height) - var(--sort-gap)/2)}
+ .still .stagewrap{margin-top:calc(var(--summary-height) - 100% * (1 - var(--tray-height)) / var(--stage-ratio))}
+ .still .done{inset:auto 0 calc(100% * var(--tray-height));height:var(--summary-height)}
+ .facts{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:860px){.top nav{display:none}#lang{margin-left:auto}}
+@media(max-width:500px),(min-width:861px) and (max-width:1000px){.by{display:none}}
+@media(max-width:760px){
+ .shapes{grid-template-columns:minmax(0,1fr)}.shapes figure div{height:auto;width:100%;aspect-ratio:16/9}.shapes .nobars div{width:75%;aspect-ratio:4/3}.line{justify-content:start;gap:1.6rem 1.75rem}
+ .facts div{grid-template-columns:1fr;gap:.2rem}
+ .go .btn{width:100%}.end .wrap{grid-template-columns:minmax(0,1fr);gap:0}.end .say{padding-bottom:0}.guy{width:15rem;margin:auto}
+ .verdict span{padding:.5rem .6rem}
+ .shot.big{overflow-x:auto}.shot.big .film{width:46rem;max-width:none}
+}
+@media(max-width:375px){
+ .top .wrap{gap:.5rem}.top .btn,#lang{padding-inline:.5rem}
+ .verdict{margin-inline:.5rem;gap:.2rem}.verdict span{padding-inline:.2rem}
+}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="brand" href="#top"><img src="assets/icon.svg" alt="">DFSorter</a>
+  <a class="by" href="https://dysonfabiensun.github.io/" data-zh="DFWorkshop 出品">by DFWorkshop</a>
+  <nav aria-label="Page" data-zh-label="页面"><a href="#library" data-zh="片库">Library</a><a href="#player" data-zh="播放器">Player</a><a href="#share" data-zh="分享">Sharing</a><a href="#full" data-zh="剪辑">For editors</a><a href="#questions" data-zh="Q&amp;A">Questions</a><a href="https://github.com/DysonFabienSun/dfsorter">GitHub</a></nav>
+  <button id="lang" lang="zh-CN">中文</button><a class="btn" href="https://github.com/DysonFabienSun/dfsorter/releases/latest" data-zh="下载">Download</a>
+</div></header>
+
+<main id="top">
+<section class="open wrap">
+  <div class="say">
+    <h1 data-zh="游戏录屏，&lt;br&gt;一处搞定">All your gameplay clips, in one place.</h1>
+    <div><p data-zh="录屏软件只管存，翻找全靠你。用 DFSorter 看回放、写标题、清掉废片，还能截几秒发给朋友。">Your recorder saves everything, then leaves you to dig through it. DFSorter is where you watch your clips, name them, clear out the bad ones and send the good ones to your friends.</p>
+    <div class="go"><a class="btn" href="https://github.com/DysonFabienSun/dfsorter/releases/latest" data-zh="下载 Windows 版">Download for Windows</a><a href="https://github.com/DysonFabienSun/dfsorter" data-zh="在 GitHub 查看源代码">Source on GitHub</a></div>
+    <p class="fine" data-zh="免费开源，支持 NVIDIA ShadowPlay、Medal 和 OBS">Free and open source. Works with NVIDIA ShadowPlay, Medal and OBS.</p></div>
+    <div class="workshop" aria-hidden="true"><div class="live"><canvas></canvas><div id="badge"></div></div></div>
+  </div>
+  <div class="shot big"><video class="film" data-film="app" poster="assets/app.webp" width="1680" height="1080" muted loop playsinline preload="auto" aria-label="DFSorter in use: scrolling through clips from many games, giving one a title and keeping it, then marking another to delete later" data-zh-label="DFSorter 使用演示：滚动浏览多个游戏的片段，给其中一个起标题并保留，再把另一个标为稍后删除"></video></div>
+</section>
+
+<section class="sec live" id="library"><canvas aria-hidden="true"></canvas><div class="wrap">
+  <div class="apphead"><div><h2 data-zh="换了游戏，也不用换文件夹">One timeline across every game</h2><p data-zh="DFSorter 能自动找到 NVIDIA App 和 Medal 的录屏文件夹，你也可以自己添加文件夹。加进片库的录像按时间排在一起，刚录好的排在最前面，原文件还在原处。">Recorders split your clips into a folder for each game. DFSorter lists them all together, newest first, and new ones show up as you play. Your recordings stay where they are.</p></div></div>
+  <p class="where" id="where" aria-hidden="true"><span data-zh="录屏软件按游戏分文件夹">In your recorder’s folders</span><span data-zh="DFSorter 把最新的排在前面">In DFSorter, newest first</span></p>
+  <div class="stage" id="tstage" role="img" aria-label="The same clips, first split into a folder for each game, then in one list by when they were recorded" data-zh-label="同一批片段：先是按游戏分在各个文件夹里，然后按录制时间排成一列"></div>
+</div></section>
+
+<section class="wrap sec watch" id="player">
+  <div class="lit"><img class="glow" src="assets/hdr.webp" alt="" aria-hidden="true"><div class="shot"><video class="film" data-film="hdr" poster="assets/hdr.webp" width="1296" height="918" muted loop playsinline preload="metadata" aria-label="An HDR clip playing in DFSorter, then dragged along the timeline" data-zh-label="DFSorter 正在播放 HDR 片段，随后拖动进度条"></video></div></div>
+  <div class="words"><h2 data-zh="看 HDR 录像，不用手动调色">A player that gets HDR right</h2><p data-zh="用 NVIDIA 录的 HDR 片段，有时回放会偏色。DFSorter 识别出这类片段后，默认会在播放时自动校正。">HDR clips look the way they should, including NVIDIA’s, which often need a correction first. DFSorter does that for you.</p>
+  <ul class="list"><li data-zh="&lt;b&gt;默认从最后 40 秒看起。&lt;/b&gt;想提前几秒开始看，可以自己调。"><b>Starts near the good part.</b> Clips open 40 seconds before the end, and you can change that.</li><li data-zh="&lt;b&gt;按住空格，3 倍速播放。&lt;/b&gt;松手就恢复之前的速度，原来暂停的会回到暂停。"><b>Hold Space for 3× speed.</b> Let go and you’re back to normal.</li><li data-zh="&lt;b&gt;拖进度条也跟手。&lt;/b&gt;鼠标拖到哪儿，画面就跟到哪儿。"><b>Smooth to scrub.</b> The picture follows as you drag.</li></ul></div>
+</section>
+
+<section class="sec live" id="open"><canvas aria-hidden="true"></canvas><div class="wrap duo">
+  <div class="words"><h2 data-zh="边看边整理">Everything next to the video</h2><p data-zh="不用切出播放画面，就能用键盘写标题、按&nbsp;K&nbsp;保留、按&nbsp;D&nbsp;标记为“稍后删除”。标记的片段要等你确认后才会删。">Give a clip a proper title, then press K to keep it or D to delete it later. You never leave the clip you’re watching, and marked clips are only deleted once you confirm.</p>
+  <div class="clip" aria-hidden="true"><b data-zh="片段">Clip</b><p class="name" id="name"></p><p class="file" id="file"></p><div class="verdict"><span data-v="U" data-zh="未整理 <kbd>U</kbd>">Unsorted <kbd>U</kbd></span><span data-v="K" data-zh="保留 <kbd>K</kbd>">Keep <kbd>K</kbd></span><span data-v="D" data-zh="稍后删除 <kbd>D</kbd>">Delete later <kbd>D</kbd></span></div></div></div>
+  <div class="stagewrap">
+    <div class="stage" id="stage" role="img" aria-label="Twelve clips being sorted into Keep and Delete later" data-zh-label="十二个片段正被整理为保留和稍后删除">
+      <svg class="sort-arrow" aria-hidden="true" viewBox="0 0 44 24" fill="currentColor"><circle cx="2" cy="12" r="1.5" opacity=".25"/><circle cx="7" cy="12" r="1.5" opacity=".5"/><circle cx="12" cy="12" r="1.5" opacity=".75"/><path d="M17 12H41M31 2l10 10-10 10" stroke="currentColor" stroke-width="2.5" fill="none"/></svg>
+      <div class="tray k"><b><span data-zh="保留">Keep</span> <i id="nk">0</i></b></div><div class="tray d"><b><span data-zh="稍后删除">Delete later</span> <i id="nd">0</i></b></div><div class="ticks" id="ticks"></div><div class="done" id="done"><strong id="sum"></strong></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="wrap sec" id="share">
+  <div class="apphead"><div><h2 data-zh="两分钟太长，发这段就够">Share the good part</h2><p data-zh="整段录像也好，最精彩的几秒也好，都能存成 MP4 发给朋友。多条音轨会自动合成一条，HDR 画面也会转成 SDR，在普通屏幕上看就不容易发灰。">Save the whole clip, or just a range of it, as an MP4 with the audio tracks mixed together. HDR is converted too, so it won’t look washed out for your friends.</p></div></div>
+  <div class="clip send" role="img" aria-label="A two minute clip with a twelve second range selected, ready to share" data-zh-label="两分钟的片段中选好了十二秒，准备分享"><b data-zh="分享">Share</b><div class="cut"><div class="range"><kbd>I</kbd><kbd>O</kbd></div><span>00:00</span><span class="mid" data-zh="12 秒">12 seconds</span><span>02:00</span></div><p class="out"><span data-zh="克洛南烈风是神.mp4">cronen squall is based.mp4</span><i data-zh="分享">Share</i></p></div>
+</section>
+
+<section class="wrap sec" id="bars">
+  <div class="apphead"><div><h2 data-zh="4:3 是为了爆头，不是为了黑边">No more black bars</h2><p data-zh="有些游戏录下来自带黑边，分享时 DFSorter 默认会把检测到的黑边裁掉。习惯用 4:3 或 16:10 玩？也可以把画面拉伸到 16:9，每个游戏设一次就行。">Some games record with black bars around the picture. DFSorter finds them and leaves them out of the shared video. Playing 4:3 or 16:10? Stretch it to 16:9 instead, and it remembers that for each game.</p></div></div>
+  <div class="shapes">
+    <figure class="orig"><div><video id="ace" src="assets/ace.mp4" poster="assets/ace.webp" width="720" height="540" muted loop playsinline preload="auto" aria-label="A 4:3 VALORANT clip ending in an ace" data-zh-label="一段 4:3 的无畏契约片段，以 ACE 收尾"></video></div><figcaption data-zh="原始画面 &lt;span&gt;1920×1080，带黑边&lt;/span&gt;">Original<span>1920×1080, with bars</span></figcaption></figure>
+    <figure class="nobars"><div><canvas class="copy" width="720" height="540"></canvas></div><figcaption data-zh="去除黑边 &lt;span&gt;1440×1080&lt;/span&gt;">No black bars<span>1440×1080</span></figcaption></figure>
+    <figure class="wide"><div><canvas class="copy" width="720" height="540"></canvas></div><figcaption data-zh="拉伸至 16:9&lt;span&gt;1920×1080&lt;/span&gt;">Stretched to 16:9<span>1920×1080</span></figcaption></figure>
+  </div>
+</section>
+
+<section class="wrap sec" id="full">
+  <h2 data-zh="要剪集锦？试试 FULL">Full, for editing</h2>
+  <div class="line"><span class="o">1v4<small data-zh="残局">clutch</small></span><span class="o">3k<small data-zh="击杀">kills</small></span><span class="p">jett<small data-zh="英雄">agent</small></span><span class="p">vandal<small data-zh="武器">weapon</small></span><span class="g">R4<small data-zh="评分">rating</small></span><span class="x">--</span><span class="c">mainline<small data-zh="主标题">title</small></span></div>
+  <div class="pair"><p data-zh="给几十段素材挨个填标题、打标签，得花不少时间。在 FULL 里，像敲 Minecraft 指令那样写一行，标题和标注就都填好了。">Making a montage? Labeling clips is the one part you can’t really automate, so Full makes it quick. One line, inspired by Minecraft commands, fills in the details and the title.</p><p data-zh="在审阅队列里逐条看回放、打分、加标签，再按自己的命名规则批量导出项目里选中的原片。FULL 和 LITE 共用一个片库，随时切换。">Go through a review queue, rate and tag what you keep, then export a whole project with file names your editor can use. It’s the same library as Lite, so you can switch whenever you like.</p></div>
+</section>
+
+<section class="wrap sec" id="facts"><h2 data-zh="几个细节">Good to know</h2>
+  <dl class="facts">
+    <div><dt data-zh="录像文件">Your files</dt><dd data-zh="加入片库时只记录文件位置，不复制也不移动。">Recordings are listed, not copied or moved.</dd></div>
+    <div><dt data-zh="片库数据">Your library</dt><dd data-zh="保存在本机的应用文件夹里。">Stays on your computer, in the app’s own folder.</dd></div>
+    <div><dt data-zh="HDR 片段">HDR clips</dt><dd data-zh="分享时自动转成 SDR。">Converted to normal colours when you share them.</dd></div>
+    <div><dt data-zh="更新">Updates</dt><dd data-zh="启动时检查更新，点确认才会安装。">Checked at launch, and installed only when you say yes.</dd></div>
+    <div><dt data-zh="语言">Languages</dt><dd data-zh="英文和简体中文。">English and Simplified Chinese.</dd></div>
+    <div><dt data-zh="外观">Looks</dt><dd data-zh="深色和浅色。">Dark and light.</dd></div>
+  </dl>
+</section>
+
+<section class="wrap sec ask" id="questions"><h2 data-zh="Q&amp;A">Questions</h2><div>
+  <details open><summary><span data-zh="Windows 弹出警告，正常吗？">Windows shows a warning. Is that normal?</span></summary><p data-zh="正常。安装程序没有签名，首次运行时可能会被 SmartScreen 拦截。点“更多信息”，再点“仍要运行”即可。如果想先看看，源代码就在 GitHub 上。">Yes. The installer isn’t signed, so SmartScreen may stop it the first time. Choose More info, then Run anyway. The source is on GitHub if you want to check it first.</p></details>
+  <details><summary><span data-zh="安装版和 ZIP，选哪个？">Installer or ZIP?</span></summary><p data-zh="安装版更省心，也无需管理员权限。ZIP 是同一款应用，免安装：全部解压后，打开 DFSorter.exe 即可使用。">The installer is easier and doesn’t need administrator rights. The ZIP is the same app without installing: extract it all and open DFSorter.exe.</p></details>
+  <details><summary><span data-zh="会不会误删我的录像？">Can it delete my recordings by mistake?</span></summary><p data-zh="“稍后删除”只是标记。除非你选择“删除已标记片段…”并确认，否则片段会一直留在硬盘上。">Delete later is only a mark. The clips stay on your drive until you choose Delete marked… and confirm.</p></details>
+  <details><summary><span data-zh="支持 Mac 或 Linux 吗？">Does it work on Mac or Linux?</span></summary><p data-zh="不支持，仅适用于 64 位 Windows。">No, only 64-bit Windows.</p></details>
+</div></section>
+
+<section class="end live" id="end"><canvas aria-hidden="true"></canvas><div class="wrap">
+  <div class="say"><h2 data-zh="去把好片段翻出来">Go find the good ones.</h2><p data-zh="天下苦即时重放久矣。录起来确实方便，找起来是真要命。当时为了剪个集锦，我对着五百多个视频翻到怀疑人生，干脆自己搓了这么个小软件。如果你的文件夹也乱成这样，希望能派上用场。">I made DFSorter because my ShadowPlay folder got out of hand. If yours has too, give it a try.</p><div class="go"><a class="btn" href="https://github.com/DysonFabienSun/dfsorter/releases/latest" data-zh="下载 Windows 版">Download for Windows</a><a href="https://github.com/DysonFabienSun/dfsorter/issues" data-zh="去 GitHub 提建议">Tell me what’s missing</a></div></div>
+  <div class="guy" id="guy"></div>
+</div></section>
+</main>
+<footer><div class="wrap"><span data-zh="DFSorter，由 DFS 制作">DFSorter, by DFS</span><a href="https://dysonfabiensun.github.io/" data-zh="DFWorkshop 更多作品">More from DFWorkshop</a><a href="https://github.com/DysonFabienSun/dfsorter/blob/main/LICENSE" data-zh="MIT 许可证">MIT License</a><button id="motion" aria-pressed="true">MOTION ON</button></div></footer>
+
+<script>
+// English and Chinese in one page: each text carries its Chinese in data-zh. ?lang= wins, then the last choice, then the browser
+{const D=document,R=D.documentElement,all=q=>[...D.querySelectorAll(q)],keep=(k,v)=>{try{return v?localStorage.setItem(k,v):localStorage.getItem(k)}catch{return null}},meta=D.querySelector("meta[name=description]"),EN=[D.title,meta.content],ZH=["DFSorter：游戏录屏，一处搞定","用一个片库整理 ShadowPlay、Medal 和 OBS 录下的游戏片段。适用于 Windows，免费开源。"];
+for(const e of all("[data-zh]"))e.dataset.en=e.innerHTML;for(const e of all("[data-zh-label]"))e.dataset.enLabel=e.getAttribute("aria-label");
+window.setLanguage=(zh,save)=>{R.lang=zh?"zh-CN":"en";[D.title,meta.content]=zh?ZH:EN;for(const e of all("[data-zh]"))e.innerHTML=zh?e.dataset.zh:e.dataset.en;for(const e of all("[data-zh-label]"))e.setAttribute("aria-label",zh?e.dataset.zhLabel:e.dataset.enLabel);
+for(const v of all("[data-film]")){const f="assets/"+v.dataset.film+(zh?"-zh":"");v.poster=f+".webp";v.src=f+".mp4"}const b=D.getElementById("lang");b.textContent=zh?"English":"中文";b.lang=zh?"en":"zh-CN";if(save)keep("lang",zh?"zh":"en")};
+const want=new URLSearchParams(location.search).get("lang")||keep("lang")||navigator.language;setLanguage(/^zh/i.test(want))}
+</script>
+<script type="module">
+import {figure} from "./src/mascot.js";
+import {createGoo,PRESETS} from "./src/goo.js";
+import {mascotDots,workshopDots} from "./src/mascot-dots.js";
+import {createTimeline,GAMES,DAYS} from "./src/timeline.js";
+import {createSorter,PALETTE,VERDICTS,CLIPS,frame} from "./src/sorter.js";
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+let still=false;const zh=()=>document.documentElement.lang=="zh-CN",say=(en,cn)=>zh()?cn:en;
+
+const BLEED=420; // how far dots may fly past their section
+// A particle picture: a canvas over its section, the picture placed on an ordinary element.
+// Pictures that explain something are "calm": grains are knocked aside by the cursor and settle again. The mascot at the end is "liquid", there to be stirred
+const live=(sec,slot,shape,pal,cut=1,before,feel="calm",bounce=0)=>{const cv=sec.querySelector("canvas"),g=cv.getContext("2d"),E=createGoo({count:shape.p.length,params:PRESETS[feel]});let w=0,h=0,sw=0,seen=false,near=false,d=1,up=0,dot=0;
+let viewHeight=0;
+const syncWalls=()=>{
+ if(!w)return;
+ // The canvas follows the page. Its visible part starts just below the sticky header.
+ const pad=dot+.5;
+ E.walls={left:pad,right:w-pad,top:scrollY+pad,bottom:scrollY+viewHeight-pad,bounce};
+};
+const fit=()=>{
+ const next=before?.();if(next)shape=next;
+ const a=sec.getBoundingClientRect(),b=slot.getBoundingClientRect();if(!b.width){
+  if(bounce){E.leave();w=h=cv.width=cv.height=0}
+  return;
+ }
+ const top=a.top+scrollY,end=$("footer").getBoundingClientRect().bottom+scrollY;
+ let left=0;
+ sw=b.width;dot=Math.max(.95,shape.sp*sw*.4*cut);
+ if(bounce){
+  // Give the badge the full visible width, even when the page is centered on a wide display.
+  const view=document.documentElement,bar=$(".top").getBoundingClientRect().height;
+  left=a.left;up=top-bar;w=view.clientWidth;
+  viewHeight=view.clientHeight-bar;
+  h=Math.min(end-bar,Math.ceil(viewHeight+up+a.height));
+  cv.style.left=-left+"px";cv.style.width=w+"px";
+  syncWalls();
+ }else{
+  up=Math.min(BLEED,top);w=a.width;h=up+a.height+Math.min(BLEED,Math.max(0,end-top-a.height));
+ }
+ cv.style.top=-up+"px";cv.style.height=h+"px";
+ d=Math.min(devicePixelRatio,2);cv.width=Math.round(w*d);cv.height=Math.round(h*d);E.resize(w,h);
+ const x=b.left-a.left+left,y=b.top-a.top+up;
+ E.bounds={x:x+sw/2,y:y+b.height/2,r:Math.max(sw/1.5,b.height/1.28)};
+ E.setShape(shape,{x,y,w:sw});E.reset();draw()
+};
+const draw=()=>{g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,w,h);E.draw(g,pal,dot)};
+new ResizeObserver(fit).observe(sec);
+if(bounce){
+ // The hero stops growing at its maximum width, but the viewport can still change.
+ addEventListener("resize",fit);
+ addEventListener("scroll",syncWalls,{passive:true});
+}
+new IntersectionObserver(e=>seen=e.at(-1).isIntersecting).observe(slot);
+new IntersectionObserver(e=>near=e.at(-1).isIntersecting,{rootMargin:BLEED+"px 0px"}).observe(slot); // stray dots can be on the screen when their picture is not
+const at=e=>{const a=sec.getBoundingClientRect();return [bounce?e.clientX:e.clientX-a.left,e.clientY-a.top+up]};
+// Only listen when the cursor is by the picture, or some of its dots are still loose: otherwise every picture nearby would work out its currents for nothing
+const close=e=>{const b=slot.getBoundingClientRect();return e.clientX>b.left-120&&e.clientX<b.right+120&&e.clientY>b.top-120&&e.clientY<b.bottom+120};
+addEventListener("pointermove",e=>{if(still||!near)return;if(E.busy>0||close(e))E.pointer(...at(e),e.timeStamp);else if(E.cursor.on)E.leave()},{passive:true});
+for(const n of ["pointerup","pointercancel"])addEventListener(n,e=>{if(e.pointerType!="mouse")E.leave()});
+document.documentElement.addEventListener("pointerleave",()=>E.leave());
+if(feel=="liquid")slot.addEventListener("pointerdown",e=>{if(!still&&e.pointerType=="mouse"&&!e.button)E.burst(...at(e),110,600)});
+return {E,fit,draw,get seen(){return seen},get near(){return near}}};
+
+// ---- naming and deciding, on a loop. U in the script is a change of mind
+const S=createSorter(),Open=live($("#open"),$("#stage"),S.shape,VERDICTS);
+const ticks=$("#ticks"),SCRIPT="KDDUKDDKDDDKDD",NAMES_EN=["cronen squall is based","1v4 on ascent","accidental triple","one bullet left"],NAMES_ZH=["克洛南烈风是神","亚海悬城 1v4","莫名其妙三杀","只剩一发子弹"],NAMES=()=>say(NAMES_EN,NAMES_ZH);
+const FILES=["2026.12.08 - 23.04.24.02","2026.12.07 - 21.57.13.08","2026.12.07 - 21.53.40.07","2026.12.07 - 18.41.15.05","2026.12.07 - 18.34.46.04","2026.12.06 - 19.24.31.03","2026.12.05 - 11.52.13.06","2026.12.05 - 11.49.00.05","2026.12.05 - 11.46.47.04","2026.12.05 - 11.45.28.03","2026.12.05 - 11.43.59.02","2026.12.04 - 22.10.36.01"];
+let step=0,t0=-.6,pressed=false;
+const pane=(name,file,v)=>{const n=$("#name");if(n.textContent!==name)n.textContent=name;$("#file").textContent=file;for(const b of $$(".verdict span"))b.classList.toggle("on",b.dataset.v==v)};
+const show=()=>{$("#nk").textContent=S.count("K");$("#nd").textContent=S.count("D");$("#done").classList.toggle("on",S.done);$("#sum").textContent=say(`${CLIPS} clips, ${S.count("K")} worth keeping`,`${CLIPS} 个片段，留下 ${S.count("K")} 个`);ticks.style.opacity=S.done?0:1;
+if(!S.done){const f=frame(S.at);for(const [k,v] of [["left",f.x],["top",f.y],["width",f.w],["height",f.h]])ticks.style[k]=v*100+"%"}};
+const HIT=1,NEXT=1.45; // seconds into a clip: the key goes down, then the next clip
+const play=dt=>{t0+=dt;if(S.done){if(t0>5){S.restart();step=0;t0=-.9;pressed=false;show()}return}
+const v=SCRIPT[step],file=FILES[S.at-(pressed&&v!="U"?1:0)]+".DVR.mp4",raw=file.slice(0,-4);
+if(!pressed){const title=NAMES()[S.count("K")],n=v=="K"?Math.floor(Math.max(0,t0-.2)/.62*title.length):0;pane(n>0?title.slice(0,n):raw,file,"U");if(t0>=HIT){pressed=true;pane(v=="K"?title:raw,file,v);v=="U"?S.undo():S.mark(v);show();if(S.done)t0=0}}
+else if(t0>=NEXT){step++;t0=0;pressed=false}};
+const finish=()=>{while(!S.done){const v=SCRIPT[step++];v=="U"?S.undo():S.mark(v)}pressed=true;t0=0;pane(NAMES()[3],FILES[9]+".DVR.mp4","K");show()}; // motion off: the finished picture
+show();pane(FILES[0]+".DVR",FILES[0]+".DVR.mp4","U");
+
+// ---- one timeline: by folder, then by time, on a loop
+let TL=null,since=0,swap=0;const box=$("#tstage");
+// a folder wears its game's colour; a day wears white, dimmer the older it is
+const GAMES_ZH=["使命召唤","无畏契约","塔科夫","绝地潜兵 2"],games=()=>say(GAMES,GAMES_ZH),DAYS_ZH=["今天","昨天","2 天前","3 天前"],AGES=["#F4F7FA","#A3AEBA","#67727F","#3D4651"];
+const heads=()=>{const m=TL.merged;$$("#where span").forEach((e,i)=>e.classList.toggle("on",(i==1)===m));
+box.querySelectorAll(".pane").forEach((e,g)=>{e.classList.toggle("days",m);e.firstChild.textContent=(m?say(DAYS,DAYS_ZH):games())[g];e.style.setProperty("--bar",(m?AGES:PALETTE)[g])})};
+const label=()=>{const who=TL.who();heads();
+box.querySelectorAll(".tag").forEach((e,n)=>{const fresh=TL.merged&&TL.fresh&&!n;e.textContent=who[n]<0?"":fresh?say("Just recorded","刚录好"):games()[who[n]];e.classList.toggle("new",!!fresh)});box.classList.remove("moving")};
+const build=()=>{const wide=innerWidth>760;if(TL&&TL.wide===wide)return;const was=TL;TL=createTimeline(wide);TL.wide=wide;const u=(v,of)=>v/of*100+"%",at=(q,h)=>`left:${u(q.x,TL.W)};top:${u(q.y,TL.H)};width:${u(q.w,TL.W)};height:${u(h,TL.H)}`;
+box.style.setProperty("--ar",TL.W+"/"+TL.H);box.innerHTML=TL.boxes.map(q=>`<div class="pane" style="${at(q,q.h)}"><b style="height:${u(TL.head,q.h)}"></b></div>`).join("")+TL.slots.map(q=>`<span class="tag" style="${at(q,TL.tag)}"></span>`).join("");
+if(was?.merged){TL.merge();if(was.fresh)TL.arrive();TL.tick(9,true)}label();return TL.shape};
+build();const Line=live($("#library"),box,TL.shape,PALETTE,1,build);
+// the names under the clips step aside while the clips are moving
+const go=()=>{since=0;box.classList.add("moving");swap=1.35;heads()};
+const gather=dt=>{since+=dt;if(swap>0&&(swap-=dt)<=0)label();
+if(!TL.merged){if(since>3){TL.merge();go()}}else if(!TL.fresh){if(since>3.2){TL.arrive();since=0;setTimeout(label,450)}}else if(since>5.5){TL.split();go()}};
+
+// ---- the 4:3 clip: one video, copied into the other two frames, so all three show the same moment
+const ace=$("#ace"),copies=$$(".copy").map(c=>c.getContext("2d"));let aceSeen=false;
+const copy=()=>{for(const g of copies)g.drawImage(ace,0,0,720,540)};
+const roll=()=>{if(aceSeen&&!still)ace.play().catch(()=>{});else ace.pause()};
+if(ace.requestVideoFrameCallback){const next=()=>{copy();ace.requestVideoFrameCallback(next)};ace.requestVideoFrameCallback(next)}else ace.addEventListener("timeupdate",copy);
+new IntersectionObserver(e=>{aceSeen=e.at(-1).isIntersecting;roll()},{threshold:.2}).observe(ace);
+
+// ---- the two recordings of the app play while they are on the screen
+const films=$$(".film").map(v=>({v,on:false})),reel=()=>{for(const f of films)if(f.on&&!still)f.v.play().catch(()=>{});else f.v.pause()};
+for(const f of films)new IntersectionObserver(e=>{f.on=e.at(-1).isIntersecting;reel()},{threshold:.15}).observe(f.v);
+
+// ---- questions open and close smoothly, and turn round halfway if clicked again
+for(const d of $$("details")){const s=d.querySelector("summary"),p=d.querySelector("p"),a=document.createElement("div");a.className="a";p.replaceWith(a);a.append(p);s.append(document.createElement("i"));let run=null;
+s.addEventListener("click",e=>{if(still)return;e.preventDefault();const was=d.open?a.offsetHeight:0,open=!d.open||d.classList.contains("shut");run?.cancel();d.open=true;d.classList.toggle("shut",!open);const full=a.scrollHeight;
+run=a.animate([{height:was+"px",opacity:was/full},{height:(open?full:0)+"px",opacity:open?1:0}],{duration:320,easing:"cubic-bezier(.3,0,.1,1)",fill:"forwards"});
+run.onfinish=()=>{if(!open){d.open=false;d.classList.remove("shut")}run.cancel();run=null}})}
+
+// Sample the workshop picture only once the Chinese opening has room for it.
+let Workshop=null;
+const badge=$("#badge"),waitForRoom=new ResizeObserver(([entry])=>{
+ if(!entry.contentRect.width)return;
+ waitForRoom.disconnect();
+ workshopDots().then(shape=>{
+  const colors=getComputedStyle(badge);
+  Workshop=live(badge.parentElement,badge,shape,[colors.getPropertyValue("--cyan").trim(),colors.getPropertyValue("--text").trim()],1.18,null,"liquid",.14);
+  Workshop.E.params.radius=26;
+ });
+});
+waitForRoom.observe(badge);
+
+// ---- the mascot at the end
+let End=null;mascotDots(figure).then(m=>{End=live($("#end"),$("#guy"),m,["#F4F7FA","#43B6C3","#F4F7FA"],1.3,null,"liquid")});
+
+let last=0;const loop=t=>{const dt=Math.min((t-last)/1000,.05);last=t;
+if(Open.near){if(!still&&Open.seen&&$("#stage").getBoundingClientRect().top<innerHeight*.6)play(dt);
+const ids=S.tick(dt,still);if(ids.length){Open.E.rehome(ids);if(still)Open.E.reset()}
+if(!still)Open.E.step(dt);Open.draw()}
+if(Line.near){const r=box.getBoundingClientRect();if(!still&&r.top+r.height*.55<innerHeight&&r.bottom>0)gather(dt);
+const ids=TL.tick(dt,still);if(ids.length){Line.E.rehome(ids);if(still)Line.E.reset()}if(!still)Line.E.step(dt);Line.draw()}
+if(End?.near){if(!still)End.E.step(dt);End.draw()}
+if(Workshop?.seen&&!still){
+ const {E,draw}=Workshop,moving=E.busy;
+ E.step(dt);
+ if(moving||E.busy)draw();
+}
+requestAnimationFrame(loop)};requestAnimationFrame(loop);
+
+// ---- motion, on unless switched off here
+const mo=$("#motion"),motionText=()=>{mo.textContent=say("MOTION "+(still?"OFF":"ON"),"动效："+(still?"关":"开"))};motionText();mo.onclick=()=>{still=!still;motionText();mo.setAttribute("aria-pressed",!still);document.documentElement.classList.toggle("still",still);if(still)ace.currentTime=3.4;roll();reel();if(still){finish();TL.merge();TL.arrive();since=swap=0;label();for(const q of [Open,Line,End,Workshop])if(q){q.E.leave();q.E.reset();q.draw()}}};
+
+// ---- the other language: the same page, so everything that was drawn from text is written again
+$("#lang").onclick=()=>{setLanguage(!zh(),true);motionText();label();show();if(still)pane(NAMES()[3],FILES[9]+".DVR.mp4","K");reel();for(const q of [Open,Line,End,Workshop])q?.fit()};
+
+window.__page={Open,S,Line,get End(){return End},get Workshop(){return Workshop},get TL(){return TL}};
+</script>
+</body>
+</html>
