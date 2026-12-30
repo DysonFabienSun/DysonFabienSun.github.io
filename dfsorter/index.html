@@ -62,7 +62,8 @@ img{display:block;width:100%;height:auto}
 .open .say{position:relative;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:1.5rem clamp(2rem,5vw,5.5rem);align-items:start;margin-bottom:clamp(2rem,5vh,3.25rem)}
 .open .say p{font-size:1.125rem;color:var(--soft)}
 .live{position:relative}
-.live>canvas{position:absolute;left:0;top:0;width:100%;pointer-events:none;z-index:4} /* reaches past its section, over everything except the title bar */
+/* Keep scroll restoration tied to the content as the particle layer grows past its section. */
+.live>canvas{position:absolute;left:0;top:0;width:100%;pointer-events:none;overflow-anchor:none;z-index:4}
 .go{display:flex;flex-wrap:wrap;align-items:center;gap:1rem 1.6rem;margin-top:1.6rem}
 .open .fine{margin-top:1rem!important;font-size:.9rem!important;color:var(--muted)!important}
 #open{--stage-ratio:calc(600 / 450);--tray-height:.384}
@@ -472,10 +473,14 @@ const syncLanguage=()=>{
  reel();for(const q of [Open,Line,End,Workshop])q?.fit()
 };
 $("#lang").onclick=()=>{
+ // Realign a linked section after text reflows only if the reader is still at its start.
+ const target=document.querySelector(":target");
+ const atStart=target&&Math.abs(target.getBoundingClientRect().top-parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop))<2;
  const url=new URL(location.href);
  url.searchParams.set("lang",zh()?"en":"zh");
  history.replaceState(history.state,"",url);
- syncLanguage()
+ syncLanguage();
+ if(atStart)target.scrollIntoView({behavior:"instant"})
 };
 addEventListener("popstate",syncLanguage);
 
