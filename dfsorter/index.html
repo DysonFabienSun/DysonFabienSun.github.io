@@ -304,12 +304,17 @@ footer a{color:var(--soft)}footer button{margin-left:auto;min-height:2.25rem;bor
 <footer><div class="wrap"><span data-zh="DFSorter，由 DFS 制作">DFSorter, by DFS</span><a href="https://dysonfabiensun.github.io/" data-zh="DFWorkshop 更多作品">More from DFWorkshop</a><a href="https://github.com/DysonFabienSun/dfsorter/blob/main/LICENSE" data-zh="MIT 许可证">MIT License</a><button id="motion" aria-pressed="true">MOTION ON</button></div></footer>
 
 <script>
-// English and Chinese in one page: each text carries its Chinese in data-zh. ?lang= wins, then the last choice, then the browser
-{const D=document,R=D.documentElement,all=q=>[...D.querySelectorAll(q)],keep=(k,v)=>{try{return v?localStorage.setItem(k,v):localStorage.getItem(k)}catch{return null}},meta=D.querySelector("meta[name=description]"),EN=[D.title,meta.content],ZH=["DFSorter：游戏录屏，一处搞定","用一个片库整理 ShadowPlay、Medal 和 OBS 录下的游戏片段。适用于 Windows，免费开源。"];
+// Shared links choose a language. The bare URL follows the browser on every visit.
+function wantsChinese(){
+ const lang=new URLSearchParams(location.search).get("lang")?.split("-")[0].toLowerCase();
+ if(lang==="zh"||lang==="en")return lang==="zh";
+ return /^zh(?:-|$)/i.test(navigator.language);
+}
+{const D=document,R=D.documentElement,all=q=>[...D.querySelectorAll(q)],meta=D.querySelector("meta[name=description]"),EN=[D.title,meta.content],ZH=["DFSorter：游戏录屏，一处搞定","用一个片库整理 ShadowPlay、Medal 和 OBS 录下的游戏片段。适用于 Windows，免费开源。"];
 for(const e of all("[data-zh]"))e.dataset.en=e.innerHTML;for(const e of all("[data-zh-label]"))e.dataset.enLabel=e.getAttribute("aria-label");
-window.setLanguage=(zh,save)=>{R.lang=zh?"zh-CN":"en";[D.title,meta.content]=zh?ZH:EN;for(const e of all("[data-zh]"))e.innerHTML=zh?e.dataset.zh:e.dataset.en;for(const e of all("[data-zh-label]"))e.setAttribute("aria-label",zh?e.dataset.zhLabel:e.dataset.enLabel);
-for(const v of all("[data-film]")){const f="assets/"+v.dataset.film+(zh?"-zh":"");v.poster=f+".webp";v.src=f+".mp4"}const b=D.getElementById("lang");b.textContent=zh?"English":"中文";b.lang=zh?"en":"zh-CN";if(save)keep("lang",zh?"zh":"en")};
-const want=new URLSearchParams(location.search).get("lang")||keep("lang")||navigator.language;setLanguage(/^zh/i.test(want))}
+window.setLanguage=zh=>{R.lang=zh?"zh-CN":"en";[D.title,meta.content]=zh?ZH:EN;for(const e of all("[data-zh]"))e.innerHTML=zh?e.dataset.zh:e.dataset.en;for(const e of all("[data-zh-label]"))e.setAttribute("aria-label",zh?e.dataset.zhLabel:e.dataset.enLabel);
+for(const v of all("[data-film]")){const f="assets/"+v.dataset.film+(zh?"-zh":"");v.poster=f+".webp";v.src=f+".mp4"}const b=D.getElementById("lang");b.textContent=zh?"English":"中文";b.lang=zh?"en":"zh-CN"};
+setLanguage(wantsChinese())}
 </script>
 <script type="module">
 import {figure} from "./src/mascot.js";
@@ -459,7 +464,20 @@ requestAnimationFrame(loop)};requestAnimationFrame(loop);
 const mo=$("#motion"),motionText=()=>{mo.textContent=say("MOTION "+(still?"OFF":"ON"),"动效："+(still?"关":"开"))};motionText();mo.onclick=()=>{still=!still;motionText();mo.setAttribute("aria-pressed",!still);document.documentElement.classList.toggle("still",still);if(still)ace.currentTime=3.4;roll();reel();if(still){finish();TL.merge();TL.arrive();since=swap=0;label();for(const q of [Open,Line,End,Workshop])if(q){q.E.leave();q.E.reset();q.draw()}}};
 
 // ---- the other language: the same page, so everything that was drawn from text is written again
-$("#lang").onclick=()=>{setLanguage(!zh(),true);motionText();label();show();if(still)pane(NAMES()[3],FILES[9]+".DVR.mp4","K");reel();for(const q of [Open,Line,End,Workshop])q?.fit()};
+const syncLanguage=()=>{
+ const next=wantsChinese();
+ if(next===zh())return;
+ setLanguage(next);motionText();label();show();
+ if(still)pane(NAMES()[3],FILES[9]+".DVR.mp4","K");
+ reel();for(const q of [Open,Line,End,Workshop])q?.fit()
+};
+$("#lang").onclick=()=>{
+ const url=new URL(location.href);
+ url.searchParams.set("lang",zh()?"en":"zh");
+ history.replaceState(history.state,"",url);
+ syncLanguage()
+};
+addEventListener("popstate",syncLanguage);
 
 window.__page={Open,S,Line,get End(){return End},get Workshop(){return Workshop},get TL(){return TL}};
 </script>
