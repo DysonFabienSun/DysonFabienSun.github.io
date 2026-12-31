@@ -230,10 +230,10 @@ dialog img{max-width:96vw;min-width:0}
 #bench.open .case{z-index:6}#bench .case{width:192px;height:60px;font-size:20px;gap:7px;padding:0 13px 0 0;clip-path:polygon(0 0,100% 0,174px 56px,0 60px)}#bench .case svg{width:26px;height:26px}
 #bench .here{display:block;height:40px;line-height:42px;flex:1;padding:0 8px;color:#D9B94F;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#bench #menu{display:block;position:relative;z-index:3;height:40px;padding:2px 5vw 0 12px;color:#eef3f7;text-decoration:underline;text-underline-offset:5px}
 #nav{position:static;flex:0 0 0}#nav>a,.aps,#motion{display:none!important}.tape{left:0;top:auto;bottom:10px;height:7px;z-index:2;background-size:20px 4px,100% 100%}
-#bench.open #nav{position:absolute;z-index:4;left:0;right:0;top:46px;height:auto;display:grid;background:#181d25;border-bottom:4px solid #05070a;padding:24px 5vw 76px}#bench.open #nav>a{display:block!important;height:auto;padding:14px 0;font-size:20px;color:#eef3f7;border-bottom:1px solid #394350}#bench.open .tape{display:none}#bench.open #motion{display:flex!important;align-items:center;gap:.7rem;position:absolute;z-index:5;left:0;height:auto;top:calc(64px + 12px + 5*49px);padding:14px 5vw!important;font-size:17px!important}
+#bench.open #nav{position:absolute;z-index:4;left:0;right:0;top:46px;height:auto;display:grid;background:#181d25;border-bottom:4px solid #05070a;padding:24px 5vw 76px}#bench.open #nav>a{display:block!important;height:auto;padding:14px 0;font-size:20px;color:#eef3f7;border-bottom:1px solid #394350}#bench.open .tape{visibility:hidden}#bench.open #motion{display:flex!important;align-items:center;gap:.7rem;position:absolute;z-index:5;left:0;height:auto;top:calc(64px + 12px + 5*49px);padding:14px 5vw!important;font-size:17px!important}
 .tale a{padding-top:3.75rem}.notes{padding:34px 14px 20px}
-.mouth{left:183px;width:2px;height:56px}#bench.open .mouth,#bench.open .cable,#bench.open .wheel{display:none}.tape{left:0}
-.track{left:186px;right:36px;top:auto;bottom:13px}.track::after{top:-6px;width:13px;height:13px}#bench.open .track{display:none}.wheel{right:4px;top:39px;width:13px;height:13px}#rail::after{display:none}#rail .num{font-size:20px}
+.mouth{left:183px;width:2px;height:56px}#bench.open .mouth,#bench.open .cable,#bench.open .wheel{visibility:hidden}.tape{left:0}
+.track{left:186px;right:36px;top:auto;bottom:13px}.track::after{top:-6px;width:13px;height:13px}#bench.open .track{visibility:hidden}.wheel{right:4px;top:39px;width:13px;height:13px}#rail::after{display:none}#rail .num{font-size:20px}
 .foot .last{flex-wrap:wrap}.foot .totop{padding:15px 26px 16px 20px!important;font-size:18px}
 @media(min-width:700px){:root{--rail:44px}.wheel{right:9px}}
 }
